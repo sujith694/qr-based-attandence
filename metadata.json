@@ -1,0 +1,9 @@
+{
+  "name": "QR-Based Attendance",
+  "description": "Secure QR-based attendance system with location tracking, dynamic QR codes, and admin reporting.",
+  "requestFramePermissions": [
+    "camera",
+    "geolocation"
+  ],
+  "majorCapabilities": []
+}

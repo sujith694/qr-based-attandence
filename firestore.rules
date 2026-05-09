@@ -1,0 +1,74 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Helper functions
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function getProfile() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function hasRole(role) {
+      return isSignedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid)) && getProfile().role == role;
+    }
+
+    function isSuper() { return hasRole('super'); }
+    function isStaff() { return hasRole('staff'); }
+
+    // Users collection
+    match /users/{userId} {
+      allow read, write: if isSignedIn() && request.auth.uid == userId;
+      allow read: if isSuper() || isStaff();
+    }
+
+    // Staff Accounts (Super Admin only)
+    match /staff_accounts/{staffName} {
+      allow read, write: if isSuper();
+      // Allow getting password during login check (signed in anonymously first)
+      allow get: if isSignedIn(); 
+    }
+
+    // Sessions collection
+    match /sessions/{sessionId} {
+      allow get: if isSignedIn();
+      allow list: if isSuper() || 
+                  (isStaff() && resource.data.staffId == getProfile().staffId) ||
+                  (isSignedIn() && resource.data.status == 'active');
+      allow create: if isStaff() || isSuper();
+      allow update, delete: if isSuper() || (isStaff() && resource.data.staffId == getProfile().staffId);
+    }
+
+    // Attendance records subcollection
+    match /sessions/{sessionId}/records/{studentId} {
+      function sessionIsActive() {
+        let session = get(/databases/$(database)/documents/sessions/$(sessionId)).data;
+        return session.status == 'active';
+      }
+
+      allow read: if isSignedIn() && (
+        studentId == request.auth.uid || 
+        isSuper() || 
+        (isStaff() && get(/databases/$(database)/documents/sessions/$(sessionId)).data.staffId == getProfile().staffId)
+      );
+      
+      allow create: if isSignedIn() && 
+                    studentId == request.auth.uid && 
+                    sessionIsActive();
+      
+      allow delete: if isStaff() || isSuper();
+    }
+
+    // Allowed Students collection
+    match /allowed_students/{regNo} {
+      allow get: if isSignedIn();
+      allow list, write: if isStaff() || isSuper();
+    }
+  }
+}

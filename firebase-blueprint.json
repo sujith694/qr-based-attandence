@@ -1,0 +1,74 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "Stores user profile information, including roles and device identification.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "displayName": { "type": "string" },
+        "email": { "type": "string" },
+        "role": { "type": "string", "enum": ["admin", "student"] },
+        "deviceId": { "type": "string", "description": "Unique identifier for the device used by the student." }
+      },
+      "required": ["uid", "displayName", "email", "role"]
+    },
+    "Session": {
+      "title": "Attendance Session",
+      "description": "A class or meeting session for which attendance is being collected.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "type": "string" },
+        "creatorId": { "type": "string" },
+        "startTime": { "type": "string", "format": "date-time" },
+        "endTime": { "type": "string", "format": "date-time" },
+        "location": {
+          "type": "object",
+          "properties": {
+            "latitude": { "type": "number" },
+            "longitude": { "type": "number" },
+            "radius": { "type": "number", "description": "Allowed radius in meters" }
+          }
+        },
+        "dynamicSecret": { "type": "string", "description": "A secret used to generate a dynamic QR code." },
+        "status": { "type": "string", "enum": ["active", "closed"] }
+      },
+      "required": ["id", "title", "creatorId", "startTime", "endTime"]
+    },
+    "Attendance": {
+      "title": "Attendance Record",
+      "description": "A record of a student's attendance for a specific session.",
+      "type": "object",
+      "properties": {
+        "sessionId": { "type": "string" },
+        "studentId": { "type": "string" },
+        "studentName": { "type": "string" },
+        "timestamp": { "type": "string", "format": "date-time" },
+        "deviceInfo": { "type": "string" },
+        "location": {
+          "type": "object",
+          "properties": {
+            "latitude": { "type": "number" },
+            "longitude": { "type": "number" }
+          }
+        }
+      },
+      "required": ["sessionId", "studentId", "timestamp"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "User profiles and metadata."
+    },
+    "/sessions/{sessionId}": {
+      "schema": "Session",
+      "description": "Attendance sessions created by admins."
+    },
+    "/sessions/{sessionId}/records/{studentId}": {
+      "schema": "Attendance",
+      "description": "Attendance records for a specific session."
+    }
+  }
+}
